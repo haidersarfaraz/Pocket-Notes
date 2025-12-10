@@ -5,34 +5,38 @@ import CreateGroupModal from "./components/CreateGroupModal";
 import "./App.css";
 
 function App() {
-  const [groups, setGroups] = useState([]);
+  const [groups, setGroups] = useState(() => {
+    const saved = localStorage.getItem("pocketGroups");
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  const [notes, setNotes] = useState(() => {
+    const saved = localStorage.getItem("pocketNotes");
+    return saved ? JSON.parse(saved) : {};
+  });
+
   const [selectedGroupId, setSelectedGroupId] = useState(null);
-  const [notes, setNotes] = useState({}); // Object structure: { groupId: [notes] }
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
 
-  // Load from LocalStorage on mount
   useEffect(() => {
-    const savedGroups = JSON.parse(localStorage.getItem("pocketGroups"));
-    const savedNotes = JSON.parse(localStorage.getItem("pocketNotes"));
-    if (savedGroups) setGroups(savedGroups);
-    if (savedNotes) setNotes(savedNotes);
-
     const handleResize = () => setIsMobile(window.innerWidth < 768);
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Save to LocalStorage whenever data changes
   useEffect(() => {
     localStorage.setItem("pocketGroups", JSON.stringify(groups));
     localStorage.setItem("pocketNotes", JSON.stringify(notes));
   }, [groups, notes]);
 
-  const createGroup = (groupName, color) => {
-    // Duplicate check
-    if (groups.some((group) => group.name.toLowerCase() === groupName.toLowerCase())) {
-      alert("Group name already exists!");
+  const handleCreateGroup = (groupName, color) => {
+    const isDuplicate = groups.some(
+      (group) => group.name.toLowerCase() === groupName.toLowerCase()
+    );
+
+    if (isDuplicate) {
+      alert("Group name already exists! Please choose a different name.");
       return;
     }
 
@@ -45,47 +49,50 @@ function App() {
     setIsModalOpen(false);
   };
 
-  const addNote = (content) => {
+  const handleAddNote = (content) => {
     if (!selectedGroupId || !content.trim()) return;
 
     const newNote = {
       id: Date.now(),
       content: content,
-      timestamp: new Date().toLocaleString(), // You can use the helper util here
+      timestamp: new Date().toLocaleString('en-GB', {
+        day: 'numeric', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', hour12: true
+      }).replace(',', ' •')
     };
 
-    setNotes((prev) => ({
-      ...prev,
-      [selectedGroupId]: [newNote, ...(prev[selectedGroupId] || [])],
-    }));
+    setNotes((prevNotes) => {
+      const groupNotes = prevNotes[selectedGroupId] || [];
+      return {
+        ...prevNotes,
+        [selectedGroupId]: [...groupNotes, newNote], 
+      };
+    });
   };
 
-  // Function to Delete a Note
   const handleDeleteNote = (noteId) => {
-    const updatedGroupNotes = notes[selectedGroupId].filter((n) => n.id !== noteId);
-    setNotes({ ...notes, [selectedGroupId]: updatedGroupNotes });
+    if (!selectedGroupId) return;
+    setNotes((prevNotes) => {
+      const updatedNotes = prevNotes[selectedGroupId].filter((n) => n.id !== noteId);
+      return { ...prevNotes, [selectedGroupId]: updatedNotes };
+    });
   };
 
-  // Function to Update a Note
   const handleUpdateNote = (noteId, newContent) => {
-    const updatedGroupNotes = notes[selectedGroupId].map((n) =>
-      n.id === noteId ? { ...n, content: newContent } : n // Updates content
-    );
-    setNotes({ ...notes, [selectedGroupId]: updatedGroupNotes });
+    if (!selectedGroupId) return;
+    setNotes((prevNotes) => {
+      const updatedNotes = prevNotes[selectedGroupId].map((n) =>
+        n.id === noteId ? { ...n, content: newContent } : n
+      );
+      return { ...prevNotes, [selectedGroupId]: updatedNotes };
+    });
   };
 
-  // Logic for Mobile View rendering
-  const handleGroupSelect = (id) => {
-    setSelectedGroupId(id);
-  };
-
-  const handleBack = () => {
-    setSelectedGroupId(null);
-  };
+  const handleGroupSelect = (id) => setSelectedGroupId(id);
+  const handleBackToSidebar = () => setSelectedGroupId(null);
 
   return (
     <div className="app-container">
-      {/* Sidebar is hidden on mobile if a group is selected */}
       {(!isMobile || !selectedGroupId) && (
         <Sidebar
           groups={groups}
@@ -95,21 +102,22 @@ function App() {
         />
       )}
 
-      {/* Content is hidden on mobile if no group is selected */}
       {(!isMobile || selectedGroupId) && (
         <ContentArea
           group={groups.find((g) => g.id === selectedGroupId)}
           notes={notes[selectedGroupId] || []}
-          onAddNote={addNote}
-          onBack={handleBack}
+          onAddNote={handleAddNote}
+          onBack={handleBackToSidebar}
           isMobile={isMobile}
+          onDeleteNote={handleDeleteNote}
+          onUpdateNote={handleUpdateNote}
         />
       )}
 
       {isModalOpen && (
         <CreateGroupModal
           closeModal={() => setIsModalOpen(false)}
-          createGroup={createGroup}
+          createGroup={handleCreateGroup}
         />
       )}
     </div>

@@ -8,7 +8,6 @@ const CreateGroupModal = ({ closeModal, createGroup }) => {
   const [selectedColor, setSelectedColor] = useState("");
   const modalRef = useRef();
 
-  // Close when clicking outside
   const handleClickOutside = (e) => {
     if (modalRef.current && !modalRef.current.contains(e.target)) {
       closeModal();

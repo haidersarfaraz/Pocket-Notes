@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { getInitials, formatDateTime } from "../utils"; // Import helper
+import { getInitials, formatDateTime } from "../utils"; 
 import "./ContentArea.css";
 import img from "./../assets/img.jpg"
 
@@ -45,7 +45,6 @@ const ContentArea = ({ group, notes, onAddNote, onBack, isMobile }) => {
       <div className="notes-list">
         {notes.map((note) => (
           <div className="note-card" key={note.id}>
-             {/* Using simple splitting for demo, use the utils helper in real app */}
             <p className="note-text">{note.content}</p>
             <div className="note-meta">{note.timestamp}</div> 
           </div>
